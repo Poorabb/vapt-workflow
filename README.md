@@ -39,20 +39,3 @@ Based on the OWASP Web Security Testing Guide (WSTG), OWASP Top 10 (2021), PortS
 | `0` | Fit visible tree to screen |
 | `Ctrl/Cmd + K` | Focus search |
 | `Esc` | Close drawer / modal |
-
-## Deploy on GitHub Pages
-
-1. Push this repository to GitHub (e.g., `vapt-workflow`).
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment → Source**, choose **Deploy from a branch**.
-4. Select branch `main` and folder `/ (root)`, then click **Save**.
-5. Your site will be live at `https://<your-username>.github.io/<repo-name>/`.
-
-## Files
-
-- `index.html` — App shell and layout
-- `styles.css` — Dark/light themes and plain-text horizontal tree styling
-- `vulnerabilities.js` — OWASP Top 10 & comprehensive web/API vulnerabilities library (how-to, payloads, remediation)
-- `data.js` — Complete VAPT workflow hierarchy
-- `app.js` — Horizontal tree layout engine, SVG connectors, state persistence, search, and export/import
-- `.nojekyll` — Ensures GitHub Pages serves static assets cleanly
