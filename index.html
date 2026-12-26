@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAPT Workflow — Interactive Horizontal Tree</title>
+  <meta
+    name="description"
+    content="Interactive plain-text horizontal flowchart and progress tracker for Web Application VAPT workflow."
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <button id="btn-home" class="brand" title="Center on VAPT root (0)">VAPT Workflow</button>
+      <span class="sep">/</span>
+      <input
+        id="target-input"
+        class="target-input"
+        type="text"
+        placeholder="target name (optional)"
+        aria-label="Assessment target name"
+        spellcheck="false"
+      />
+    </div>
+
+    <div class="topbar-center" aria-label="Progress summary">
+      <button class="stat-btn" data-filter="yellow" title="Highlight testing">
+        <span class="stat-yellow"><span id="count-yellow">0</span> testing</span>
+      </button>
+      <button class="stat-btn" data-filter="green" title="Highlight tested">
+        <span class="stat-green"><span id="count-green">0</span> tested</span>
+      </button>
+      <button class="stat-btn" data-filter="red" title="Highlight vulnerability found">
+        <span class="stat-red"><span id="count-red">0</span> vulnerability found</span>
+      </button>
+      <span class="stat-total" id="count-total" title="Total nodes in workflow">0 total</span>
+    </div>
+
+    <div class="topbar-right">
+      <input
+        id="search-input"
+        class="search-input"
+        type="search"
+        placeholder="Search nodes..."
+        aria-label="Search workflow nodes"
+        spellcheck="false"
+      />
+      <button id="btn-expand-all" class="tb-btn" title="Expand all branches">Expand</button>
+      <button id="btn-collapse-all" class="tb-btn" title="Collapse to root">Collapse</button>
+      <button id="btn-fit" class="tb-btn" title="Fit visible tree to screen (0)">Fit</button>
+      <button id="btn-export" class="tb-btn" title="Export progress & notes">Export</button>
+      <button id="btn-import" class="tb-btn" title="Import JSON backup">Import</button>
+      <input id="import-file" type="file" accept="application/json" hidden />
+      <button id="btn-reset" class="tb-btn" title="Reset colors & expansion">Reset</button>
+      <button id="btn-theme" class="tb-btn" title="Toggle dark / light theme">Light</button>
+    </div>
+  </header>
+
+  <main id="viewport" class="viewport" aria-label="Interactive VAPT workflow tree">
+    <div id="stage" class="stage">
+      <svg id="connectors" class="connectors" aria-hidden="true"></svg>
+      <div id="nodes" class="nodes" role="tree" aria-label="VAPT workflow"></div>
+    </div>
+  </main>
+
+  <footer class="bottom-hint" aria-label="Controls hint">
+    <span class="hint-text">
+      Click node: expand &amp; cycle
+      <span class="c-yellow">testing</span> /
+      <span class="c-green">tested</span> /
+      <span class="c-red">vulnerability found</span>
+      &nbsp;·&nbsp; Double-click: collapse
+      &nbsp;·&nbsp; Right-click or hover <code>info</code>: details &amp; payloads
+      &nbsp;·&nbsp; Drag: pan
+      &nbsp;·&nbsp; Scroll: zoom
+    </span>
+    <span class="zoom-controls">
+      <button id="btn-help" class="z-btn" title="Intro &amp; controls">?</button>
+      <button id="btn-zoom-out" class="z-btn" title="Zoom out">−</button>
+      <span id="zoom-readout" class="zoom-readout">100%</span>
+      <button id="btn-zoom-in" class="z-btn" title="Zoom in">+</button>
+    </span>
+  </footer>
+
+  <aside id="drawer" class="drawer" aria-label="Node reference and notes" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <div id="drawer-breadcrumb" class="drawer-breadcrumb"></div>
+        <h2 id="drawer-title" class="drawer-title"></h2>
+        <div id="drawer-subtitle" class="drawer-subtitle"></div>
+      </div>
+      <button id="drawer-close" class="drawer-close" title="Close (Esc)">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-section-label">Status</div>
+        <div class="status-picker" role="group" aria-label="Set node text status">
+          <button class="sp-btn" data-status="none">Default</button>
+          <button class="sp-btn sp-yellow" data-status="yellow">Testing</button>
+          <button class="sp-btn sp-green" data-status="green">Tested</button>
+          <button class="sp-btn sp-red" data-status="red">Vulnerability found</button>
+        </div>
+      </div>
+
+      <div id="drawer-summary-wrap" class="drawer-section" hidden>
+        <div class="drawer-section-label">Overview</div>
+        <p id="drawer-summary" class="drawer-text"></p>
+      </div>
+
+      <div id="drawer-howto-wrap" class="drawer-section" hidden>
+        <div class="drawer-section-label">How to Test</div>
+        <ol id="drawer-howto" class="drawer-howto"></ol>
+      </div>
+
+      <div id="drawer-output-wrap" class="drawer-section" hidden>
+        <div class="drawer-section-label">Expected Output</div>
+        <p id="drawer-output" class="drawer-text"></p>
+      </div>
+
+      <div id="drawer-code-wrap" class="drawer-section" hidden>
+        <div class="drawer-label-row">
+          <div class="drawer-section-label" id="drawer-code-title">Payloads</div>
+          <button id="drawer-copy-code" class="copy-inline-btn" type="button">Copy</button>
+        </div>
+        <pre id="drawer-code" class="drawer-code"></pre>
+      </div>
+
+      <div id="drawer-remediation-wrap" class="drawer-section" hidden>
+        <div class="drawer-section-label">Remediation</div>
+        <p id="drawer-remediation" class="drawer-text"></p>
+      </div>
+
+      <div id="drawer-table-wrap" class="drawer-section" hidden>
+        <div class="drawer-section-label" id="drawer-table-title">Reference</div>
+        <div class="drawer-table-scroll">
+          <table id="drawer-table" class="drawer-table"></table>
+        </div>
+      </div>
+
+      <div id="drawer-refs-wrap" class="drawer-section" hidden>
+        <div class="drawer-section-label">References</div>
+        <ul id="drawer-refs" class="drawer-refs"></ul>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-section-label">Your Notes &amp; Evidence</div>
+        <textarea
+          id="drawer-note"
+          class="drawer-note"
+          placeholder="Record endpoints, test accounts, observations, or PoC snippets for this step..."
+        ></textarea>
+        <div class="drawer-note-hint">Saved automatically in your browser (localStorage).</div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="export-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div class="modal-header">
+        <h3 id="export-title">Export Progress</h3>
+        <button id="export-close" class="drawer-close" title="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Save your workflow progress as a JSON backup or copy a Markdown summary (great for reports).
+        </p>
+        <div class="modal-actions">
+          <button id="btn-download-json" class="tb-btn accent">Download JSON Backup</button>
+          <button id="btn-download-md" class="tb-btn">Download Markdown Summary</button>
+          <button id="btn-copy-md" class="tb-btn">Copy Markdown</button>
+        </div>
+        <pre id="export-preview" class="drawer-code export-preview"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="welcome-modal" class="modal-backdrop" hidden>
+    <div class="modal welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="welcome-title">VAPT Workflow</h3>
+          <div class="welcome-author">by Poorab Gupta</div>
+        </div>
+        <button id="welcome-close" class="drawer-close" title="Close">×</button>
+      </div>
+      <div class="modal-body welcome-body">
+        <p class="welcome-intro">
+          An interactive plain-text horizontal tree for tracking web application VAPT engagements from scope to retesting.<br />
+          Built with OWASP Top 10, PortSwigger methodology, how-to steps, and safe verification payloads.
+        </p>
+
+        <div class="welcome-controls">
+          <div class="wc-row"><span class="wc-key">Click node</span><span>Expand branch &amp; cycle <span class="c-yellow">testing</span> / <span class="c-green">tested</span> / <span class="c-red">vulnerability found</span></span></div>
+          <div class="wc-row"><span class="wc-key">Double-click</span><span>Collapse or expand without changing status</span></div>
+          <div class="wc-row"><span class="wc-key">Right-click / <code>info</code></span><span>Open overview, how-to steps, payloads &amp; notes</span></div>
+          <div class="wc-row"><span class="wc-key">Drag / Scroll</span><span>Pan canvas and zoom · <code>0</code> fits view · <code>Ctrl+K</code> searches</span></div>
+        </div>
+
+        <div class="welcome-footer">
+          <label class="welcome-check">
+            <input id="welcome-dont-show" type="checkbox" />
+            <span>Don't show again</span>
+          </label>
+          <button id="welcome-start" class="tb-btn accent" type="button">Get started</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="vulnerabilities.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
